@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A gravity-only sorter for marbles, golf balls and tennis balls, designed in Autodesk Fusion and tested in a PyBullet physics simulation.">
+<title>Gravity Ball Sorter</title>
+<style>
+body{background:#ffffff;color:#000000;font-family:"Times New Roman",Times,serif;font-size:16px;margin:12px 16px;max-width:1100px}
+h1{font-size:26px;margin:4px 0 8px;background:#000080;color:#ffffff;padding:6px 10px}
+h2{font-size:20px;margin:18px 0 6px;color:#800000;border-bottom:2px solid #800000;padding-bottom:2px}
+a{color:#0000ee}a:visited{color:#551a8b}
+hr{border:0;border-top:2px solid #000080;margin:12px 0}
+table{border-collapse:collapse;background:#ffffff}
+td,th{border:1px solid #808080;padding:3px 7px;text-align:left}
+th{background:#ccccff;color:#000080}
+td.n{text-align:right}
+.small{font-size:13px;color:#444}
+.figs{display:flex;flex-wrap:wrap;gap:16px 20px}
+figure{margin:0;width:250px;border:1px solid #808080;padding:6px;background:#f8f8f8}
+figure img{width:100%;height:220px;object-fit:contain;background:#fff;border:1px solid #c0c0c0;display:block}
+figcaption{font-size:14px;margin-top:5px}
+</style>
+</head>
+<body>
+<h1>Gravity Ball Sorter</h1>
+<p>A gravity-only sorter that separates 7 marbles (15.9&nbsp;mm), 5 golf balls (42.7&nbsp;mm) and 3 tennis balls (68.6&nbsp;mm) by size, with no motors. It is designed to be built from 6&nbsp;mm plywood panels and 10&nbsp;mm wooden dowels. The design was made in Autodesk Fusion and tested in a PyBullet physics simulation.</p>
+
+<h2>Results</h2>
+<table>
+<tr><th>Test</th><th class="n">Balls in the right bin</th><th class="n">Perfect attempts</th></tr>
+<tr><td>All 15 poured in at once (20 attempts)</td><td class="n">96.7%</td><td class="n">12 of 20</td></tr>
+<tr><td>A few balls at a time</td><td class="n">99.3%</td><td class="n">not counted</td></tr>
+</table>
+<p class="small">These are simulation results, not tests with a physical build. The simulation treats the materials and friction as estimates. See the method page for the limits.</p>
+
+<h2>Read more</h2>
+<ul>
+<li><a href="replay/">3D replay and full method</a>: an interactive view of one simulated pour, with the physics, equations and limits.</li>
+<li><a href="figures/fig7_v3_iso.png">Final design (v3)</a>, shown below.</li>
+</ul>
+
+<h2 id="figures">Design screenshots</h2>
+<p>Figures 1–4, 7 and 8 are screenshots taken in <a href="https://www.autodesk.com/fusion" target="_blank" rel="noopener">Autodesk Fusion</a> while the model was being built. Figures 5 and 6 show the second design (v2), which was not saved as a separate Fusion version, so they are renders made from its exported STL files. In the front views, the front guide panel is hidden so that the inside of the sorter can be seen. Click an image to open it at full size, or use the download link below it.</p>
+<div class="figs">
+<figure><a href="figures/fig1_v1_build_in_progress.png" target="_blank" rel="noopener"><img src="figures/fig1_v1_build_in_progress.png" alt="Fusion model part-way through building"></a>
+<figcaption><b>Figure 1.</b> Fusion screenshot: the first model part-way through building, with the box, funnel, Stage 1 rails and tennis chute in place.<br><a href="figures/fig1_v1_build_in_progress.png" download>Download PNG</a></figcaption></figure>
+<figure><a href="figures/fig2_v1_front.png" target="_blank" rel="noopener"><img src="figures/fig2_v1_front.png" alt="First design, front view"></a>
+<figcaption><b>Figure 2.</b> Fusion screenshot: first design (v1), front view, with the three test balls in the funnel.<br><a href="figures/fig2_v1_front.png" download>Download PNG</a></figcaption></figure>
+<figure><a href="figures/fig3_v1_iso.png" target="_blank" rel="noopener"><img src="figures/fig3_v1_iso.png" alt="First design, angled view"></a>
+<figcaption><b>Figure 3.</b> Fusion screenshot: first design (v1), angled view. The funnel narrows to an 80 mm opening.<br><a href="figures/fig3_v1_iso.png" download>Download PNG</a></figcaption></figure>
+<figure><a href="figures/fig4_v1_top.png" target="_blank" rel="noopener"><img src="figures/fig4_v1_top.png" alt="First design, top view"></a>
+<figcaption><b>Figure 4.</b> Fusion screenshot: first design (v1), top view, showing the loading slot and the test balls.<br><a href="figures/fig4_v1_top.png" download>Download PNG</a></figcaption></figure>
+<figure><a href="figures/fig5_v2_iso_render.png" target="_blank" rel="noopener"><img src="figures/fig5_v2_iso_render.png" alt="Second design, angled view"></a>
+<figcaption><b>Figure 5.</b> Render of the second design (v2): the narrow funnel is replaced by one sloped panel and a wide drop zone, Stage 1 is steepened to 10°, and the marble–golf divider is raised.<br><a href="figures/fig5_v2_iso_render.png" download>Download PNG</a></figcaption></figure>
+<figure><a href="figures/fig6_v2_front_render.png" target="_blank" rel="noopener"><img src="figures/fig6_v2_front_render.png" alt="Second design, front view"></a>
+<figcaption><b>Figure 6.</b> Render of the second design (v2), front view.<br><a href="figures/fig6_v2_front_render.png" download>Download PNG</a></figcaption></figure>
+<figure><a href="figures/fig7_v3_iso.png" target="_blank" rel="noopener"><img src="figures/fig7_v3_iso.png" alt="Final design, angled view"></a>
+<figcaption><b>Figure 7.</b> Fusion screenshot: final design (v3), angled view, with a longer Stage 2, a longer Tray 2, shortened guide panels and a felt pad on the left wall.<br><a href="figures/fig7_v3_iso.png" download>Download PNG</a></figcaption></figure>
+<figure><a href="figures/fig8_v3_front.png" target="_blank" rel="noopener"><img src="figures/fig8_v3_front.png" alt="Final design, front view"></a>
+<figcaption><b>Figure 8.</b> Fusion screenshot: final design (v3), front view, with the three test balls in the funnel area.<br><a href="figures/fig8_v3_front.png" download>Download PNG</a></figcaption></figure>
+</div>
+
+<hr>
+<hr>
+<p class="small">Source files, Fusion model, STL exports and simulation code are in the project folders. See README.md for how to run the simulation.</p>
+</body>
+</html>

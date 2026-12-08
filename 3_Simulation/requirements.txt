@@ -1,0 +1,9 @@
+# Python packages for the ball sorter simulation.
+# Install with:  python -m pip install -r requirements.txt
+# Pinned to the versions the simulation was tested with (Python 3.13).
+pybullet==3.2.7     # physics engine
+numpy==2.5.3        # maths / arrays
+scipy==1.18.1       # convex geometry
+trimesh==5.2.2      # reading STL files
+imageio==2.38.1     # writing the GIF
+pillow==12.3.0      # image handling

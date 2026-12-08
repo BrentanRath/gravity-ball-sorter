@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball sorter 3D replay</title>
+<style>
+body{background:#ffffff;color:#000000;font-family:"Times New Roman",Times,serif;font-size:16px;margin:12px 16px;max-width:1100px}
+h1{font-size:26px;margin:4px 0 8px;background:#000080;color:#ffffff;padding:6px 10px}
+h2{font-size:20px;margin:18px 0 6px;color:#800000;border-bottom:2px solid #800000;padding-bottom:2px}
+#meta{color:#000080;margin:4px 0}
+a{color:#0000ee}a:visited{color:#551a8b}
+hr{border:0;border-top:2px solid #000080;margin:12px 0}
+.small{font-size:13px;color:#444}
+table{border-collapse:collapse;background:#ffffff}
+td,th{border:1px solid #808080;padding:3px 7px;text-align:left}
+th{background:#ccccff;color:#000080}
+tbody tr:nth-child(even) td{background:#f2f2ff}
+td.n{text-align:right}
+.hit{color:#007000;font-weight:bold}.miss{color:#cc0000;font-weight:bold}
+#balls tr{cursor:pointer}#balls tr.sel td{background:#ffff99}
+.stage{position:relative;width:100%;height:560px;max-height:70vh;min-height:320px;background:#000;border:3px ridge #c0c0c0}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.views{margin:6px 0}.views a{margin-right:6px}
+p.small:has(#views){background:#ffffcc;border:1px solid #cccc66;padding:4px 8px;display:inline-block}
+.bar{margin:6px 0;line-height:2.1;background:#e0e0e0;border:1px solid #808080;padding:4px 10px}
+.bar input[type=range]{width:300px;max-width:100%;vertical-align:middle}
+.dot{display:inline-block;width:10px;height:10px;border:1px solid #000;margin-right:5px}
+.ok{color:#007000;font-weight:bold;background:#ccffcc;padding:1px 6px;border:1px solid #66aa66}
+.bad{color:#cc0000;font-weight:bold;background:#ffcccc;padding:1px 6px;border:1px solid #cc6666}
+h3{font-size:18px;margin:16px 0 4px;color:#000080}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+#method p,#method li{max-width:820px}
+.cols{display:flex;flex-wrap:wrap;gap:8px 40px;align-items:flex-start}.col{flex:0 1 auto;max-width:480px}
+</style>
+</head>
+<body>
+<h1 id="title">Ball sorter replay</h1>
+<p id="meta"></p>
+<p><b>Result:</b> <span id="verdict"></span></p>
+<hr>
+<h2 id="replay">3D replay</h2>
+<p class="small">Camera views: <span class="views" id="views"></span></p>
+<div class="stage" id="stage"></div>
+<div class="bar">
+  <button id="play" type="button">Play</button>
+  <input id="scrub" type="range" min="0" value="0" step="0.01" aria-label="Replay time">
+  <span id="time">0.00 s</span>
+  &nbsp; Speed: <select id="speed" aria-label="Playback speed"><option value="0.1">0.1x</option><option value="0.25">0.25x</option><option value="0.5" selected>0.5x</option><option value="1">1x</option><option value="2">2x</option></select>
+  &nbsp; <label><input type="checkbox" id="xray"> See-through walls</label>
+  &nbsp; <label><input type="checkbox" id="trails" checked> Trails</label>
+  &nbsp; <label><input type="checkbox" id="guide"> Show front guide</label>
+  &nbsp; Camera: <select id="follow" aria-label="Camera follows"><option value="-1">free</option></select>
+</div>
+<hr>
+<div class="cols">
+<div class="col">
+<h2 id="results">Where every ball ended up</h2>
+<table><thead><tr><th>Ball</th><th class="n">Marble bin</th><th class="n">Golf bin</th><th class="n">Tennis bin</th><th class="n">Other</th></tr></thead><tbody id="sum"></tbody></table>
+<p class="small">Numbers in green are balls in their correct bin; red would be a mistake.</p>
+
+</div>
+<div class="col">
+<h2 id="each">Each ball</h2>
+<p class="small">Click a row to make the camera follow that ball. Click it again to stop.</p>
+<table><thead><tr><th>Ball</th><th>Ended in</th><th>Result</th></tr></thead><tbody id="balls"></tbody></table>
+</div>
+</div>
+<hr>
+<h2 id="help">How to use this page</h2>
+<ul>
+<li>Drag with the left mouse button to rotate the model, scroll to zoom, and drag with the right mouse button to pan. On a touch screen, use one finger to rotate and two fingers to zoom and pan.</li>
+<li>The space bar starts and stops playback. The arrow keys step one frame (0.02 s) at a time.</li>
+<li>Trails show the path of each ball. See-through walls makes the box transparent.</li>
+<li>Click a row in the "Each ball" table to make the camera follow that ball.</li>
+</ul>
+
+<hr>
+<h2 id="method">Method: design, physics and computation</h2>
+<p>The replay above comes from a computer simulation of a gravity ball sorter. The sorter separates <a href="https://en.wikipedia.org/wiki/Tennis_ball" target="_blank" rel="noopener">tennis balls</a>, <a href="https://en.wikipedia.org/wiki/Golf_ball" target="_blank" rel="noopener">golf balls</a> and <a href="https://en.wikipedia.org/wiki/Marble_(toy)" target="_blank" rel="noopener">marbles</a> by size, with no motors. It is designed to be built from 6&nbsp;mm <a href="https://en.wikipedia.org/wiki/Plywood" target="_blank" rel="noopener">plywood</a> panels and 10&nbsp;mm wooden <a href="https://en.wikipedia.org/wiki/Dowel" target="_blank" rel="noopener">dowels</a>.</p>
+
+<h3>1. Design</h3>
+<p>The sorter was modelled in <a href="https://www.autodesk.com/fusion" target="_blank" rel="noopener">Autodesk Fusion</a>, a <a href="https://en.wikipedia.org/wiki/Computer-aided_design" target="_blank" rel="noopener">CAD</a> program, using <a href="https://www.python.org/" target="_blank" rel="noopener">Python</a> scripts. The box is 500&nbsp;&times;&nbsp;120&nbsp;&times;&nbsp;800&nbsp;mm (about 1.6&nbsp;&times;&nbsp;0.4&nbsp;&times;&nbsp;2.6&nbsp;ft). The important sizes are listed in Table&nbsp;1. Each part was exported as an <a href="https://en.wikipedia.org/wiki/STL_(file_format)" target="_blank" rel="noopener">STL file</a> for the simulation.</p>
+<table>
+<caption style="caption-side:top;text-align:left;font-weight:bold;padding-bottom:3px">Table 1. Main design sizes</caption>
+<tr><th>Part</th><th>Value</th></tr>
+<tr><td>Panel thickness</td><td class="n">6 mm</td></tr>
+<tr><td>Dowel (rail) diameter</td><td class="n">10 mm</td></tr>
+<tr><td>Gap between Stage 1 rails</td><td class="n">55 mm</td></tr>
+<tr><td>Gap between Stage 2 rails</td><td class="n">30 mm</td></tr>
+<tr><td>Slope of Stage 1</td><td class="n">10&deg;</td></tr>
+<tr><td>Slope of Stage 2</td><td class="n">5&deg;</td></tr>
+</table>
+
+<h3>2. Sorting by size</h3>
+<p>The sorter works like a <a href="https://en.wikipedia.org/wiki/Sieve" target="_blank" rel="noopener">sieve</a>. A ball of diameter \(d\) on two rails with a gap \(G\) falls through if</p>
+\[ d < G . \tag{1} \]
+<p>Stage 1 has a 55&nbsp;mm gap. The tennis ball (68.6&nbsp;mm) is too big, so it rolls along the rails. The golf ball (42.7&nbsp;mm) and the marble (15.9&nbsp;mm) fall through. Stage 2 has a 30&nbsp;mm gap, so the golf ball rolls along it and the marble falls through.</p>
+<p>A ball resting on two rails sits a height \(h\) above the centres of the rails. Using the <a href="https://en.wikipedia.org/wiki/Pythagorean_theorem" target="_blank" rel="noopener">Pythagorean theorem</a>, with ball radius \(R\), rail radius \(r\) and gap \(G\):</p>
+\[ h = \sqrt{(R + r)^2 - \left(\tfrac{G}{2} + r\right)^2 } . \tag{2} \]
+<p><i>Example.</i> For a tennis ball on Stage 1: \(h = \sqrt{39.3^2 - 32.5^2} \approx 22.1\) mm.</p>
+
+<h3>3. Rolling down the rails</h3>
+<p>A ball rolling down a slope speeds up because of gravity. Rolling on two rails is slower than rolling on a flat floor, because more of the ball's energy goes into spinning (see <a href="https://en.wikipedia.org/wiki/Moment_of_inertia" target="_blank" rel="noopener">moment of inertia</a>).</p>
+<p><b>Why the first design failed.</b> A felt tennis ball loses energy as it rolls; this is called <a href="https://en.wikipedia.org/wiki/Rolling_resistance" target="_blank" rel="noopener">rolling resistance</a>. If the slope is too shallow, the ball slows down and stops. A ball keeps rolling only if the slope angle \(\theta\) satisfies</p>
+\[ \tan\theta > c_{rr} \left(\frac{R + r}{h}\right)^2 , \tag{3} \]
+<p>where \(c_{rr}\) is the coefficient of rolling resistance. For a tennis ball, \(c_{rr} \approx 0.03\), which gives</p>
+\[ \tan\theta > 0.03 \times \left(\tfrac{39.3}{22.1}\right)^2 \approx 0.095 \quad\Longrightarrow\quad \theta > 5.4^\circ . \]
+<p>The first design used a 5&deg; slope, which is too shallow, and in the simulation every tennis ball stopped on Stage 1. Testing showed that 7&deg; to 9&deg; worked, so Stage 1 was set to 10&deg; for a safety margin. Golf balls roll more easily (\(c_{rr} \approx 0.008\)) and need only about 1&deg;, so Stage 2 stays at 5&deg;.</p>
+
+<h3>4. Falling and bouncing</h3>
+<p><b>Falling into a bin.</b> When a ball rolls off the end of a rail, it falls like a <a href="https://en.wikipedia.org/wiki/Projectile_motion" target="_blank" rel="noopener">projectile</a>. The time to fall a height \(\Delta z\), and the distance it moves sideways at speed \(v\), are</p>
+\[ t = \sqrt{\frac{2\,\Delta z}{g}}, \qquad x = v\,t , \tag{4} \]
+<p>where \(g = 9.81\ \text{m/s}^2\). <i>Example.</i> A golf ball leaves Stage 2 at about 0.46&nbsp;m/s and falls 0.31&nbsp;m. It takes 0.25&nbsp;s and moves about 0.11&nbsp;m sideways, which lands it inside the golf bin. This was used to decide where each rail should end.</p>
+<p><b>Bouncing.</b> The <a href="https://en.wikipedia.org/wiki/Coefficient_of_restitution" target="_blank" rel="noopener">coefficient of restitution</a> \(e\) measures how bouncy a ball is. A ball dropped from height \(H\) bounces back up to</p>
+\[ H' = e^2 H . \tag{5} \]
+<p><i>Example.</i> A glass marble (\(e = 0.6\)) dropped 0.39&nbsp;m bounces about 0.14&nbsp;m. That is higher than the original 120&nbsp;mm bin divider, which is why marbles bounced into the golf bin. The divider was raised to 200&nbsp;mm, and a felt pad was added to soften impacts.</p>
+<p><b>Collisions.</b> When a heavy golf ball hits a light marble, <a href="https://en.wikipedia.org/wiki/Momentum" target="_blank" rel="noopener">conservation of momentum</a> means the marble can fly off faster than the golf ball was moving (about 2&nbsp;m/s). This is why a marble occasionally lands in the wrong bin when all the balls are poured in at once.</p>
+
+<h3>5. The simulation</h3>
+<p>The simulation is written in <a href="https://www.python.org/" target="_blank" rel="noopener">Python</a> using <a href="https://pybullet.org/" target="_blank" rel="noopener">PyBullet</a>, a free <a href="https://en.wikipedia.org/wiki/Physics_engine" target="_blank" rel="noopener">physics engine</a>. It works in five steps:</p>
+<ol>
+<li><b>Load the sorter.</b> The STL files are loaded and converted from millimetres to metres. The panels and rails are fixed in place.</li>
+<li><b>Add the balls.</b> Each ball gets its real size, mass, friction, bounciness and rolling resistance (Table&nbsp;2).</li>
+<li><b>Pour them in.</b> The 15 balls are placed in a random heap above the loading slot, without overlapping, and dropped together. A <a href="https://en.wikipedia.org/wiki/Random_seed" target="_blank" rel="noopener">random seed</a> number decides the heap, so each seed gives a different pour.</li>
+<li><b>Step through time.</b> Every 1&nbsp;ms, the engine uses <a href="https://en.wikipedia.org/wiki/Newton%27s_laws_of_motion" target="_blank" rel="noopener">Newton's laws</a> to update each ball's velocity \(\mathbf{v}\) and position \(\mathbf{x}\):
+\[ \mathbf{v}_{\text{new}} = \mathbf{v} + \frac{\mathbf{F}}{m}\,\Delta t, \qquad \mathbf{x}_{\text{new}} = \mathbf{x} + \mathbf{v}_{\text{new}}\,\Delta t . \tag{6} \]
+It also detects collisions between balls and with the walls.</li>
+<li><b>Check the result.</b> When all the balls have stopped (or after 30&nbsp;s), the program checks which bin each ball is in. The batch file <code>run_attempts.bat</code> repeats this with new random seeds, counts how many attempts sorted all 15 balls, and saves every attempt.</li>
+</ol>
+<table>
+<caption style="caption-side:top;text-align:left;font-weight:bold;padding-bottom:3px">Table 2. Ball properties used in the simulation</caption>
+<tr><th>Ball</th><th>Diameter</th><th>Mass</th><th>Bounciness \(e\)</th><th>Friction \(\mu\)</th><th>Rolling resistance \(c_{rr}\)</th></tr>
+<tr><td>Tennis</td><td class="n">68.6 mm</td><td class="n">58 g</td><td class="n">0.75</td><td class="n">0.55</td><td class="n">0.030</td></tr>
+<tr><td>Golf</td><td class="n">42.7 mm</td><td class="n">45.9 g</td><td class="n">0.78</td><td class="n">0.35</td><td class="n">0.008</td></tr>
+<tr><td>Marble</td><td class="n">15.9 mm</td><td class="n">5 g</td><td class="n">0.60</td><td class="n">0.30</td><td class="n">0.004</td></tr>
+</table>
+
+<h3>6. Showing the results</h3>
+<p>The simulation saves each ball's position and rotation 50 times per second. This page draws them in 3D using <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a>, smoothly blending between saved frames so the motion looks continuous. The equations are written in <a href="https://en.wikipedia.org/wiki/TeX" target="_blank" rel="noopener">TeX</a> and displayed with <a href="https://www.mathjax.org/" target="_blank" rel="noopener">MathJax</a>.</p>
+
+<h3>7. Limitations</h3>
+<ul>
+<li>The friction, bounciness and rolling resistance values are estimates. Real wood, felt and glass may behave differently, so the built sorter should be tested with real balls.</li>
+<li>The simulation treats tennis balls as solid, but real tennis balls are hollow.</li>
+<li>In the simulation, the design sorted 99.3% of balls correctly when they were added a few at a time, and 96.7% when they were all poured in at once.</li>
+</ul>
+
+<h3>Software and acknowledgements</h3>
+<p>CAD: <a href="https://www.autodesk.com/fusion" target="_blank" rel="noopener">Autodesk Fusion</a>. Simulation: <a href="https://www.python.org/" target="_blank" rel="noopener">Python</a>, <a href="https://pybullet.org/" target="_blank" rel="noopener">PyBullet</a>, <a href="https://trimesh.org/" target="_blank" rel="noopener">trimesh</a>, <a href="https://numpy.org/" target="_blank" rel="noopener">NumPy</a> and <a href="https://scipy.org/" target="_blank" rel="noopener">SciPy</a>. Display: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> and <a href="https://www.mathjax.org/" target="_blank" rel="noopener">MathJax</a>.</p>
+
+<hr>
+<p class="small">Page generated by sorter_sim.py (PyBullet physics, 1 ms steps, replay recorded every 20 ms).</p>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"]]},svg:{fontCache:"global"}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const D = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const COL = {Tennis:'#d6e43a', Golf:'#f4f4f0', Marble:'#2f6fe0'};
+const BIN = {Bin_Marble:'Marble bin', Bin_Golf:'Golf bin', Bin_Tennis:'Tennis bin'};
+const WANT = {Tennis:'Bin_Tennis', Golf:'Bin_Golf', Marble:'Bin_Marble'};
+const m = D.meta;
+$('title').textContent = `Replay of seed ${m.seed}`;
+$('meta').textContent = `${m.mode.charAt(0).toUpperCase() + m.mode.slice(1)}${m.attempt ? ', attempt ' + m.attempt : ''}, ${m.sim_time} s long`;
+const vd = $('verdict'); vd.textContent = m.correct === m.total ? `PERFECT RUN (${m.correct}/${m.total} correct)` : `${m.correct}/${m.total} correct, ${m.total - m.correct} ball(s) in the wrong place`; vd.className = m.correct === m.total ? 'ok' : 'bad';
+
+// ---------- results tables ----------
+const kinds = ['Tennis', 'Golf', 'Marble'];
+const sum = $('sum');
+for (const k of kinds) {
+  const tr = document.createElement('tr');
+  const mine = D.balls.filter(b => b.kind === k);
+  const cells = [k, ...['Bin_Marble', 'Bin_Golf', 'Bin_Tennis'].map(bn => mine.filter(b => b.bin === bn).length), mine.filter(b => !BIN[b.bin]).length];
+  cells.forEach((c, i) => {
+    const td = document.createElement('td'); td.textContent = c;
+    if (i) { td.className = 'n'; const bn = ['Bin_Marble', 'Bin_Golf', 'Bin_Tennis'][i - 1];
+      if (c > 0) td.classList.add(bn === WANT[k] ? 'hit' : 'miss'); if (i === 4 && c > 0) td.classList.add('miss'); }
+    tr.appendChild(td);
+  });
+  sum.appendChild(tr);
+}
+const order = D.balls.map((b, i) => i).sort((a, b) => kinds.indexOf(D.balls[a].kind) - kinds.indexOf(D.balls[b].kind) || a - b);
+const count = {}; const label = [];
+D.balls.forEach((b, i) => { count[b.kind] = (count[b.kind] || 0) + 1; label[i] = `${b.kind} ${count[b.kind]}`; });
+const tb = $('balls'), fol = $('follow');
+for (const i of order) {
+  const b = D.balls[i]; const tr = document.createElement('tr'); tr.tabIndex = 0; tr.dataset.i = i;
+  const a = document.createElement('td'); const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = COL[b.kind];
+  a.appendChild(dot); a.appendChild(document.createTextNode(label[i]));
+  const c2 = document.createElement('td'); c2.textContent = BIN[b.bin] || b.bin.replace(/_/g, ' ');
+  const c3 = document.createElement('td'); c3.textContent = b.ok ? 'correct' : 'WRONG'; c3.className = b.ok ? 'hit' : 'miss';
+  tr.append(a, c2, c3); tb.appendChild(tr);
+  const o = document.createElement('option'); o.value = i; o.textContent = 'Follow ' + label[i]; fol.appendChild(o);
+}
+
+// ---------- 3D scene (mm, Z up) ----------
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true}); renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(35, 1, 5, 20000); cam.up.set(0, 0, 1);
+const controls = new THREE.OrbitControls(cam, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.1;
+scene.add(new THREE.HemisphereLight(0xfff6e6, 0x404448, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-600, -1200, 1600); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(900, 800, 300); scene.add(fill);
+
+const panelMats = [], frontMats = [];
+for (const p of D.parts) {
+  let g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p.v, 3)); g.setIndex(p.f);
+  if (p.role !== 'rail') g = g.toNonIndexed();
+  g.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({color: p.color, roughness: p.role === 'felt' ? 1 : 0.8, metalness: 0, transparent: true, side: THREE.DoubleSide});
+  const mesh = new THREE.Mesh(g, mat); scene.add(mesh);
+  if (p.role !== 'rail') {
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({color: 0x5a4126, transparent: true, opacity: 0.55}));
+    scene.add(e); (p.role === 'front' ? frontMats : panelMats).push([mat, e.material]);
+  }
+}
+function walls() {
+  const x = $('xray').checked, g = $('guide').checked;
+  for (const [m1, m2] of panelMats) { m1.opacity = x ? 0.16 : 1; m1.depthWrite = !x; if (m2) m2.opacity = x ? 0.35 : 0.55; }
+  for (const [m1, m2] of frontMats) { m1.visible = g; m1.opacity = x ? 0.16 : 0.45; m1.depthWrite = false; if (m2) m2.visible = g; }
+}
+$('xray').onchange = walls; $('guide').onchange = walls; walls();
+
+function sprite(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(8, 16, 496, 96); x.strokeStyle = '#000'; x.lineWidth = 4; x.strokeRect(8, 16, 496, 96);
+  x.fillStyle = '#000000'; x.font = '56px "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 66);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(c), depthTest: false})); s.scale.set(170, 42, 1); return s;
+}
+for (const b of D.bins) { const s = sprite(BIN[b.name]); s.position.set((b.x0 + b.x1) / 2, -40, 150); scene.add(s); }
+
+function ballTex(kind) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = COL[kind]; x.fillRect(0, 0, 256, 128);
+  if (kind === 'Tennis') { x.strokeStyle = '#fbfbf2'; x.lineWidth = 7; for (const ph of [0, Math.PI]) { x.beginPath(); for (let u = 0; u <= 256; u += 4) x.lineTo(u, 64 + 34 * Math.sin(u / 256 * 4 * Math.PI + ph)); x.stroke(); } }
+  if (kind === 'Golf') { x.fillStyle = '#c9c9c2'; for (let u = 6; u < 256; u += 14) for (let v = 8; v < 128; v += 14) { x.beginPath(); x.arc(u + (v % 28 ? 7 : 0), v, 3, 0, 7); x.fill(); } x.fillStyle = '#e0592a'; x.fillRect(0, 58, 256, 12); }
+  if (kind === 'Marble') { x.fillStyle = '#9cc4ff'; x.beginPath(); for (let u = 0; u <= 256; u += 4) x.lineTo(u, 52 + 18 * Math.sin(u / 256 * 2 * Math.PI)); for (let u = 256; u >= 0; u -= 4) x.lineTo(u, 76 + 18 * Math.sin(u / 256 * 2 * Math.PI)); x.fill(); }
+  return new THREE.CanvasTexture(c);
+}
+const texs = {}; for (const k of kinds) texs[k] = ballTex(k);
+const F = D.frames, FS = D.frame_s;
+const B = D.balls.map(b => {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(b.d / 2, 36, 24), new THREE.MeshStandardMaterial({map: texs[b.kind], roughness: b.kind === 'Marble' ? 0.2 : 0.6}));
+  scene.add(mesh);
+  const n = b.traj.length / 7, pts = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) { pts[3 * k] = b.traj[7 * k]; pts[3 * k + 1] = b.traj[7 * k + 1]; pts[3 * k + 2] = b.traj[7 * k + 2]; }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+  const line = new THREE.Line(lg, new THREE.LineBasicMaterial({color: b.ok ? COL[b.kind] : '#ff5a4e', transparent: true, opacity: b.ok ? 0.55 : 0.95}));
+  scene.add(line);
+  return {b, mesh, line, n};
+});
+
+// ---------- playback ----------
+let f = 0, playing = false, followI = -1;
+const scrub = $('scrub'); scrub.max = F - 1;
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+function place() {
+  for (const o of B) {
+    const k = f - o.b.start;
+    if (k < 0) { o.mesh.visible = false; o.line.visible = false; continue; }
+    const i = Math.min(Math.floor(k), o.n - 1), j = Math.min(i + 1, o.n - 1), w = Math.min(k - i, 1), t = o.b.traj;
+    o.mesh.visible = true;
+    o.mesh.position.set(t[7*i] + (t[7*j] - t[7*i]) * w, t[7*i+1] + (t[7*j+1] - t[7*i+1]) * w, t[7*i+2] + (t[7*j+2] - t[7*i+2]) * w);
+    qa.set(t[7*i+3], t[7*i+4], t[7*i+5], t[7*i+6]); qb.set(t[7*j+3], t[7*j+4], t[7*j+5], t[7*j+6]);
+    o.mesh.quaternion.copy(qa).slerp(qb, w);
+    o.line.visible = $('trails').checked; o.line.geometry.setDrawRange(0, i + 1);
+  }
+  scrub.value = f; $('time').textContent = (f * FS).toFixed(2) + ' s / ' + ((F - 1) * FS).toFixed(1) + ' s';
+}
+const playBtn = $('play');
+function setPlay(v) { playing = v; if (v && f >= F - 1) f = 0; playBtn.textContent = v ? 'Pause' : 'Play'; }
+playBtn.onclick = () => setPlay(!playing);
+scrub.oninput = () => { f = +scrub.value; setPlay(false); place(); };
+$('trails').onchange = place;
+function follow(i) {
+  followI = +i; fol.value = followI;
+  for (const tr of tb.children) tr.classList.toggle('sel', +tr.dataset.i === followI);
+}
+fol.onchange = () => follow(fol.value);
+tb.addEventListener('click', e => { const tr = e.target.closest('tr'); if (tr) follow(+tr.dataset.i === followI ? -1 : tr.dataset.i); });
+tb.addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr'); if (tr) follow(tr.dataset.i); } });
+addEventListener('keydown', e => {
+  if (e.target.closest('select,input,tr')) return;
+  if (e.code === 'Space') { e.preventDefault(); setPlay(!playing); }
+  if (e.key === 'ArrowRight') { f = Math.min(F - 1, f + 1); setPlay(false); place(); }
+  if (e.key === 'ArrowLeft') { f = Math.max(0, f - 1); setPlay(false); place(); }
+});
+
+const C = new THREE.Vector3(250, 60, 400);
+const VIEWS = {Front: [250, -1650, 420], Iso: [1250, -1150, 1150], Side: [1750, 60, 420], Back: [250, 1750, 420], Top: [250, -40, 2100], 'Bins close-up': [300, -520, 120]};
+function view(name) {
+  follow(-1); const v = VIEWS[name];
+  cam.position.set(...v); controls.target.copy(name === 'Bins close-up' ? new THREE.Vector3(260, 60, 70) : C); controls.update();
+}
+for (const k of Object.keys(VIEWS)) { const a = document.createElement('a'); a.href = '#replay'; a.textContent = '[' + k + ']'; a.onclick = e => { e.preventDefault(); view(k); }; $('views').appendChild(a); }
+view('Iso');
+
+new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }).observe(stage);
+let last = performance.now();
+const tmp = new THREE.Vector3();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) { f += dt / FS * +$('speed').value; if (f >= F - 1) { f = F - 1; setPlay(false); } }
+  place();
+  if (followI >= 0 && B[followI].mesh.visible) {
+    tmp.copy(B[followI].mesh.position).sub(controls.target).multiplyScalar(0.15);
+    controls.target.add(tmp); cam.position.add(tmp);
+  }
+  controls.update(); renderer.render(scene, cam); requestAnimationFrame(loop);
+}
+place(); requestAnimationFrame(loop); setPlay(true);
+}
+</script>
+</body>
+</html>

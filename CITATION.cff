@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this project, or take inspiration from the design or simulations, please cite it as below."
+type: software
+title: "Gravity Ball Sorter"
+abstract: "A gravity-only sorter that separates 7 marbles, 5 golf balls and 3 tennis balls by size, designed in Autodesk Fusion and tested in a PyBullet physics simulation."
+authors:
+  - family-names: Rath
+    given-names: Brentan
+version: "3.0"
+date-released: 2026-12-07
+license: MIT
+keywords:
+  - ball sorter
+  - PyBullet
+  - physics simulation
+  - Autodesk Fusion
+  - gravity
